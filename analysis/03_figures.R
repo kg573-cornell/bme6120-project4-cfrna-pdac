@@ -1,4 +1,4 @@
-suppressPackageStartupMessages({library(ggplot2); library(pROC); library(ggpubr)})
+suppressPackageStartupMessages({library(ggplot2); library(pROC); library(gridExtra)})
 s1 = readRDS("results/section1.rds"); s2 = readRDS("results/section2.rds")
 sx = readRDS("results/ext_sex.rds"); cs = readRDS("results/ext_ca19_stage.rds")
 theme_set(theme_classic(base_size = 10))
@@ -68,6 +68,6 @@ pF = ggplot(fd, aes(Cohort, male * 100, fill = grp)) + geom_col(position = posit
   scale_fill_manual(values = c(PDAC = "#d62728", `Other diagnoses` = "#7f7f7f"), name = NULL) + ylim(0, 115) +
   labs(title = "F  Sex inferred from chrY genes", y = "% male", x = NULL) + theme(legend.position = "bottom")
 
-g = ggarrange(pA, pB, pC, pD, pE, pF, ncol = 2, nrow = 3)
+g = arrangeGrob(pA, pB, pC, pD, pE, pF, ncol = 2, nrow = 3)
 ggsave("figures/figure_page.png", g, width = 8.5, height = 11, dpi = 200)
 ggsave("figures/figure_page.pdf", g, width = 8.5, height = 11)
