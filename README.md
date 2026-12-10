@@ -13,7 +13,7 @@ Reproduction and extension of Moore et al. 2025, *Cell free RNA detection of pan
 
 ```bash
 ./get_data.sh     # clones the authors' repo (commit ea83463) and copies 4 input files to data/
-./run_all.sh      # all analyses, figure page and report, ~3 min
+./run_all.sh      # all analyses and the figure page, ~4 min
 ```
 
 ## Layout
@@ -26,7 +26,7 @@ Reproduction and extension of Moore et al. 2025, *Cell free RNA detection of pan
 | `R/authors/` | The authors' normalization, Wilcoxon, SMOTE and classifier functions (GPL-3), one line changed to load SMOTE via `R/smote.R` |
 | `R/smote.R` | Uses the authors' `smotefamily` SMOTE, with a minimal fallback if that package is missing |
 | `analysis/` | 01 reproduction, 06 TPM comparison, 02 nested CV + LASSO, 04 sex check, 05 CA19-9 and stage, 03 figures |
-| `report/` | R Markdown source and knitted HTML report |
+| `report/report.html` | The report (HTML, self-contained) |
 | `skills/genomics/` | Agent skills for this workflow, in the CoPAIR layout |
 | `templates/skill-template/` | CoPAIR skill template |
 
