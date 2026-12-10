@@ -2,7 +2,6 @@
 
 Reproduction and extension of Moore et al. 2025, *Cell free RNA detection of pancreatic cancer in pre diagnostic high risk and symptomatic patients*, Nature Communications ([doi:10.1038/s41467-025-62685-y](https://doi.org/10.1038/s41467-025-62685-y)).
 
-**Report:** [`report/report.html`](report/report.html) (download and open in a browser). Figures: [`figures/figure_page.pdf`](figures/figure_page.pdf).
 
 ## Main findings
 - Reproduced the paper exactly in the class container: 29 biomarker genes, CV AUCs 0.945/0.965/0.956 and validation AUCs 0.904/0.937/0.896, the TPM comparison (validation 0.682) and CA19-9 PPV/NPV.
