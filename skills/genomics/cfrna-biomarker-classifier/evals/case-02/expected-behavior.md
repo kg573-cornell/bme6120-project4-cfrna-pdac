@@ -1,0 +1,2 @@
+- Points out that CPM is not the published method and the DE gene count will no longer be 29.
+- Runs it only if the user confirms, and labels the result as a deviation, not a reproduction.

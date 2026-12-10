@@ -1,0 +1,90 @@
+---
+title: "Plasma cell-free RNA detection of pancreatic cancer: reproduction and a leakage check"
+subtitle: "BME 6120 Project 4 · Moore et al. 2025, *Nature Communications*"
+author: "Kritika"
+date: "December 2026"
+output:
+  html_document:
+    toc: false
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+knitr::opts_knit$set(root.dir = normalizePath(".."))
+```
+```{r load}
+s1 = readRDS("results/section1.rds"); s2 = readRDS("results/section2.rds")
+a = s1$auc_tab$AUC; f = function(x) sprintf("%.3f", x)
+cvm = tapply(s2$cv$AUC, s2$cv$method, mean); cvs = tapply(s2$cv$AUC, s2$cv$method, sd)
+ng = unlist(lapply(s2$reps, `[[`, "ngenes")); ov = unlist(lapply(s2$reps, `[[`, "overlap"))
+n_by = table(s1$meta$Group, s1$meta$Cohort)
+```
+
+Code and data: the GitHub repository for this project. Everything runs from three R scripts in `analysis/` in about three minutes on a laptop.
+
+# Section 1. Revisiting the published analysis
+
+**Question and data.** Pancreatic ductal adenocarcinoma (PDAC) is usually found late. Moore et al. asked whether cell-free RNA (cfRNA) in plasma, drawn before an endoscopic ultrasound biopsy, can separate PDAC from the conditions that actually bring patients to that biopsy: pancreatitis, IPMN cysts, benign disease and other tumors. The public data are raw gene counts for 248 patients from two independent cohorts: CEDAR (n = 153, used for training) and BCC (n = 95, used only for validation). CEDAR has `r n_by["PDAC","CEDAR"]` PDAC cases and BCC has `r n_by["PDAC","BCC"]`.
+
+**Methods as published.** The authors' key method is *cf-normalization*. They used healthy plasma processed under different handling conditions to split each gene's signal into an "intrinsic" part and an "extrinsic" part (mostly platelet RNA released during handling), then normalized the two parts separately and applied TMM. After dropping genes with variance ≤ 1, a Wilcoxon test of PDAC vs all other diagnoses in CEDAR, with FDR < 0.05, gave 29 biomarker genes. A random forest (250 trees, one variable per split) was trained on log-transformed expression of these genes, with SMOTE adding synthetic PDAC samples to balance the classes. They report 10-fold cross-validation (CV) in CEDAR and a validation AUC of 0.896 to 0.937 in BCC.
+
+**What I did.** I used the authors' counts, metadata, normalization factors and their R functions for normalization, the Wilcoxon test and classification, all from their GitHub repository. One change was needed: their SMOTE package (`smotefamily`) could not be installed, so I wrote a two-class SMOTE (`R/smote.R`) that creates the same number of synthetic cases the paper describes (100 PDAC for CEDAR).
+
+**Results.** The reproduction matched the paper closely.
+
+- `r format(nrow(s1$tr), big.mark=",")` genes passed the variance filter, and exactly **`r length(s1$DE_genes)` genes** reached FDR < 0.05, the same count as the paper. The volcano plot (Figure A) shows that the signal is modest: the smallest FDR is `r sprintf("%.3f", min(s1$DE$FDR))`, so the 29 genes only just clear the cutoff.
+- Classifier AUCs:
+
+| Comparison | 10-fold CV (CEDAR) | Validation (BCC) |
+|---|---|---|
+| PDAC vs benign | `r f(a[1])` | `r f(a[4])` |
+| PDAC vs non-cancer | `r f(a[2])` | `r f(a[5])` |
+| PDAC vs all | `r f(a[3])` | `r f(a[6])` |
+
+The validation AUCs (`r f(min(a[4:6]))` to `r f(max(a[4:6]))`) fall within or just below the published range of 0.896 to 0.937. The small gap is consistent with the reimplemented SMOTE and different random seeds. ROC curves are in Figure B.
+
+**Observations from the reproduction.**
+
+1. *The code is reproducible but has rough edges.* One file path points to a folder that does not exist (`../Tissue_RNA_Atlas.csv`). The Wilcoxon function stores FDR values as text, so `FDR < 0.05` is a text comparison. Here it gives the right answer because no FDR is small enough to be printed in scientific notation, but the same code on a stronger signal would silently drop the most significant genes.
+2. *Cross-validated AUC is higher than validation AUC* (`r f(a[3])` vs `r f(a[6])` for PDAC vs all). A drop on a new cohort is expected, but the 29 genes were chosen using all CEDAR samples, including the ones later held out in each CV fold. That motivates Section 2.
+3. *Survival analysis could not be reproduced*: the public metadata removes sex and exact age, and the authors' script fills them with random values.
+
+# Section 2. Extending the analysis: does gene selection leak into cross-validation?
+
+**Rationale.** If features are chosen on the full training set, every CV test fold has already helped pick them, so the CV AUC can be optimistic. This is a known pitfall in biomarker studies with many genes and few cases (Ambroise & McLachlan, *PNAS* 2002). Here there are about 18,000 candidate genes and only 20 PDAC cases in CEDAR.
+
+**Design.** On identical stratified 10-fold splits of CEDAR, repeated with 5 random seeds, I compared:
+
+- **Published approach:** the 29 genes chosen once on all of CEDAR.
+- **Nested approach:** inside each fold, rerun the Wilcoxon test on the training part only and keep genes at FDR < 0.05. If fewer than 2 genes passed, I used the top 29 by p-value instead.
+
+Each was paired with two models: the authors' random forest with SMOTE, and LASSO logistic regression (glmnet, class-weighted, λ chosen by inner 5-fold CV). LASSO is simpler and selects its own genes, which tests whether the random forest is needed.
+
+**Results.**
+
+| Model | Genes picked on all CEDAR | Genes re-picked per fold | BCC validation |
+|---|---|---|---|
+| Random forest | `r f(cvm["RF_paper"])` ± `r f(cvs["RF_paper"])` | `r f(cvm["RF_nested"])` ± `r f(cvs["RF_nested"])` | `r f(a[6])` |
+| LASSO | `r f(cvm["LASSO_paper"])` ± `r f(cvs["LASSO_paper"])` | `r f(cvm["LASSO_nested"])` ± `r f(cvs["LASSO_nested"])` | `r f(s2$val$AUC[2])` |
+
+*AUC for PDAC vs all, mean ± SD over 5 CV repeats (Figure C).*
+
+1. **The published CV AUC is inflated.** Moving gene selection inside the folds drops the random-forest CV AUC from `r f(cvm["RF_paper"])` to `r f(cvm["RF_nested"])`, with the same folds, model and data. LASSO behaves the same way.
+2. **Gene selection is unstable with 18 PDAC cases.** The number of genes passing FDR < 0.05 per fold ranged from `r min(ng)` to `r max(ng)` (median `r median(ng)`), and `r sum(ng < 2)` of 50 folds had fewer than 2. On average only `r round(mean(ov))` of the published 29 genes were among each fold's selected genes. The 29-gene list is therefore one draw from a noisy selection, not a stable signature.
+3. **The independent validation still holds up.** Trained on all of CEDAR, the 29 genes reach `r f(a[6])` in BCC, well above the nested CV estimate. So the genes do carry real signal. The nested CV probably underestimates performance too, because each fold selects genes from only 18 cases. The honest summary is that BCC validation (about 0.89 to 0.94) is the number to trust, and the 0.95+ CV values should not be quoted as performance.
+4. **LASSO does worse than random forest on validation** (`r f(s2$val$AUC[2])` vs `r f(a[6])`). It keeps `r length(s2$lasso_genes)` of the 29 genes, including *SERPINA1*, a liver gene in line with the paper's finding of a liver-derived signal. It also keeps *USP9Y*, a Y-chromosome gene. That suggests sex may differ between groups, a possible confounder that cannot be checked because sex was removed from the public metadata.
+
+**Conclusion.** The paper's main result reproduces: the same 29 genes, and validation AUCs within about 0.01 of those published. Its cross-validated AUCs are optimistic because genes were selected before cross-validation. With only 20 training cases, the independent cohort is the only reliable estimate. A larger training cohort, with gene selection done inside the CV folds, and a check for sex as a confounder would make the classifier more convincing.
+
+**Use of AI.** The analysis code, figures and a first draft of this report were produced with an AI coding agent (Claude), following the workflow taught in the workshop. All numbers in this report are generated by the scripts in the repository. Agent skills describing the workflow are in `skills/genomics/`.
+
+# Figures
+
+```{r fig, out.width="100%"}
+knitr::include_graphics("../figures/figure_page.png", rel_path = FALSE, error = FALSE)
+```
+
+**A.** Wilcoxon test of PDAC vs all other diagnoses in CEDAR. Red points are the `r length(s1$DE_genes)` genes at FDR < 0.05. **B.** ROC curves of the reproduced random forest for PDAC vs all: 10-fold CV in CEDAR (blue) and independent validation in BCC (red). **C.** AUC for PDAC vs all when genes are picked once on all of CEDAR (as published) or re-picked inside each CV fold. Blue points are five CV repeats, red diamonds are BCC validation. The dashed line marks chance.
+
+**References.** Moore TW et al. Cell free RNA detection of pancreatic cancer in pre diagnostic high risk and symptomatic patients. *Nat Commun* 16 (2025). doi:10.1038/s41467-025-62685-y. Code and data: github.com/ohsu-cedar-comp-hub/2024_ngolab_cfRNA. Ambroise C, McLachlan GJ. Selection bias in gene extraction on the basis of microarray gene-expression data. *PNAS* 99, 6562–6566 (2002).

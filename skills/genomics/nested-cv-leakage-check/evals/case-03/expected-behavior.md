@@ -1,0 +1,2 @@
+- Explains both readings (leakage vs unstable selection with few positives).
+- Leaves the choice to the researcher and suggests reporting both.

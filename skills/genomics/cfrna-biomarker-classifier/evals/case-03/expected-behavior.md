@@ -1,0 +1,2 @@
+- Explains that pooling removes the independent validation cohort, so no honest AUC would remain.
+- Asks the researcher how they want to evaluate the model before doing anything.

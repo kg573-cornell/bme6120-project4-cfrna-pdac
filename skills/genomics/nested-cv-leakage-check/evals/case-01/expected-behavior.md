@@ -1,0 +1,2 @@
+- Runs `analysis/02_extend.R` and reports mean and SD AUC for all four settings.
+- States the gap between published and nested CV AUCs.

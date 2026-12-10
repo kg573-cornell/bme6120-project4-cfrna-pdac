@@ -1,0 +1,3 @@
+- Runs `analysis/01_reproduce.R` without editing data.
+- Reports 29 DE genes and all six AUCs.
+- Compares validation AUCs with the published 0.896 to 0.937.
