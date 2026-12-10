@@ -9,16 +9,12 @@ Reproduction and extension of Moore et al. 2025, *Cell free RNA detection of pan
 - cfRNA beats CA19-9 in validation (AUC 0.88 vs 0.80, not significant with 14 cases), and holds up better in stage 1-2 PDAC (0.84 vs 0.61, 7 cases).
 - Sex inferred from Y-chromosome genes is a confounder: 19 of 20 training PDAC patients are male, and two of the 29 biomarkers are Y genes.
 
-## Run it (class Codespace)
-
-This repo uses the class dev container from the TA template ([ShaowenJCornell/Agentic-AI-session-TA](https://github.com/ShaowenJCornell/Agentic-AI-session-TA)): Python 3.12 with the pinned `requirements.txt`, the four coding agents, and R 4.6.0 with this project's packages added in `.devcontainer/Dockerfile` (R from Posit's Debian 12 build, as the TA's notes recommend). Open it with **Code → Codespaces → Create codespace on main**, then:
+## Run it
 
 ```bash
 ./get_data.sh     # clones the authors' repo (commit ea83463) and copies 4 input files to data/
 ./run_all.sh      # all analyses, figure page and report, ~3 min
 ```
-
-Or open `notebooks/compile_results.ipynb`, which runs `run_all.sh` and compiles the results tables and figures next to the paper's numbers. Downloaded data are never committed. R and package versions used: `results/sessionInfo.txt`.
 
 ## Layout
 | Path | Contents |
@@ -34,4 +30,4 @@ Or open `notebooks/compile_results.ipynb`, which runs `run_all.sh` and compiles 
 | `skills/genomics/` | Agent skills for this workflow, in the CoPAIR layout |
 | `templates/skill-template/` | CoPAIR skill template |
 
-Data and code from [ohsu-cedar-comp-hub/2024_ngolab_cfRNA](https://github.com/ohsu-cedar-comp-hub/2024_ngolab_cfRNA), used under GPL-3 (see `LICENSE`).
+Data and code from [ohsu-cedar-comp-hub/2024_ngolab_cfRNA](https://github.com/ohsu-cedar-comp-hub/2024_ngolab_cfRNA), used under GPL-3. 
