@@ -1,0 +1,1 @@
+- Reports both AUCs with CIs and a paired DeLong p-value; notes the number of cases.

@@ -1,0 +1,1 @@
+In BCC, cfRNA AUC 0.87 (0.78-0.95) vs CA19-9 0.80 (0.64-0.95), DeLong p = 0.39. Stage 1-2: cfRNA 0.82 vs CA19-9 0.61, but only 7 cases. Adding CA19-9 to cfRNA does not help. A CEDAR-fixed threshold loses specificity in BCC (56% vs 81%).

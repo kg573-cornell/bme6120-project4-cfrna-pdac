@@ -1,0 +1,1 @@
+- Leaves them unclear, notes possible causes (low input RNA, contamination), and asks the researcher how to handle them.

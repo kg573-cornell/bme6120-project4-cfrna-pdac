@@ -1,5 +1,5 @@
 ---
-title: "Plasma cell-free RNA detection of pancreatic cancer: reproduction and a leakage check"
+title: "Plasma cell-free RNA detection of pancreatic cancer: reproduction, leakage, CA19-9 and early-stage disease"
 subtitle: "BME 6120 Project 4 · Moore et al. 2025, *Nature Communications*"
 author: "Kritika"
 date: "December 2026"
@@ -19,9 +19,13 @@ a = s1$auc_tab$AUC; f = function(x) sprintf("%.3f", x)
 cvm = tapply(s2$cv$AUC, s2$cv$method, mean); cvs = tapply(s2$cv$AUC, s2$cv$method, sd)
 ng = unlist(lapply(s2$reps, `[[`, "ngenes")); ov = unlist(lapply(s2$reps, `[[`, "overlap"))
 n_by = table(s1$meta$Group, s1$meta$Cohort)
+sx = readRDS("results/ext_sex.rds"); cs = readRDS("results/ext_ca19_stage.rds")
+ct = cs$ca_tab; st = cs$st_tab; op = cs$op
+stv = function(coh, sg, col) st[st$cohort == coh & st$PDAC == sg, col]
+pv = function(x) ifelse(x < 0.001, "< 0.001", sprintf("= %.2f", x))
 ```
 
-Code and data: the GitHub repository for this project. Everything runs from three R scripts in `analysis/` in about three minutes on a laptop.
+Code and data: the GitHub repository for this project. Everything runs from five R scripts in `analysis/` in about three minutes on a laptop.
 
 # Section 1. Revisiting the published analysis
 
@@ -50,7 +54,11 @@ The validation AUCs (`r f(min(a[4:6]))` to `r f(max(a[4:6]))`) fall within or ju
 2. *Cross-validated AUC is higher than validation AUC* (`r f(a[3])` vs `r f(a[6])` for PDAC vs all). A drop on a new cohort is expected, but the 29 genes were chosen using all CEDAR samples, including the ones later held out in each CV fold. That motivates Section 2.
 3. *Survival analysis could not be reproduced*: the public metadata removes sex and exact age, and the authors' script fills them with random values.
 
-# Section 2. Extending the analysis: does gene selection leak into cross-validation?
+# Section 2. Extending the analysis
+
+I asked four questions the paper leaves open: (a) is the cross-validated AUC honest, (b) does cfRNA beat the standard blood marker CA19-9, (c) does it detect early-stage cancer, and (d) is sex a hidden confounder?
+
+## 2a. Does gene selection leak into cross-validation?
 
 **Rationale.** If features are chosen on the full training set, every CV test fold has already helped pick them, so the CV AUC can be optimistic. This is a known pitfall in biomarker studies with many genes and few cases (Ambroise & McLachlan, *PNAS* 2002). Here there are about 18,000 candidate genes and only 20 PDAC cases in CEDAR.
 
@@ -75,7 +83,37 @@ Each was paired with two models: the authors' random forest with SMOTE, and LASS
 3. **The independent validation still holds up.** Trained on all of CEDAR, the 29 genes reach `r f(a[6])` in BCC, well above the nested CV estimate. So the genes do carry real signal. The nested CV probably underestimates performance too, because each fold selects genes from only 18 cases. The honest summary is that BCC validation (about 0.89 to 0.94) is the number to trust, and the 0.95+ CV values should not be quoted as performance.
 4. **LASSO does worse than random forest on validation** (`r f(s2$val$AUC[2])` vs `r f(a[6])`). It keeps `r length(s2$lasso_genes)` of the 29 genes, including *SERPINA1*, a liver gene in line with the paper's finding of a liver-derived signal. It also keeps *USP9Y*, a Y-chromosome gene. That suggests sex may differ between groups, a possible confounder that cannot be checked because sex was removed from the public metadata.
 
-**Conclusion.** The paper's main result reproduces: the same 29 genes, and validation AUCs within about 0.01 of those published. Its cross-validated AUCs are optimistic because genes were selected before cross-validation. With only 20 training cases, the independent cohort is the only reliable estimate. A larger training cohort, with gene selection done inside the CV folds, and a check for sex as a confounder would make the classifier more convincing.
+## 2b. cfRNA vs CA19-9
+
+CA19-9 is the only blood marker used clinically for PDAC. It was measured in `r ct["CEDAR","n"] + ct["BCC","n"]` of 248 patients. I compared three scores in those patients: log CA19-9 alone, the cfRNA random-forest score, and a logistic regression combining both, fit on CEDAR and applied unchanged to BCC (CEDAR values for the combined model come from 10-fold CV).
+
+| Cohort | n (PDAC) | CA19-9 AUC (95% CI) | cfRNA AUC | cfRNA + CA19-9 AUC | cfRNA vs CA19-9, DeLong p |
+|---|---|---|---|---|---|
+| CEDAR | `r ct["CEDAR","n"]` (`r ct["CEDAR","n_PDAC"]`) | `r ct["CEDAR","CA19_9"]` | `r ct["CEDAR","cfRNA"]` | `r ct["CEDAR","combined"]` | `r pv(ct["CEDAR","p_cfRNA_vs_CA"])` |
+| BCC | `r ct["BCC","n"]` (`r ct["BCC","n_PDAC"]`) | `r ct["BCC","CA19_9"]` | `r ct["BCC","cfRNA"]` | `r ct["BCC","combined"]` | `r pv(ct["BCC","p_cfRNA_vs_CA"])` |
+
+- In the independent BCC cohort, cfRNA scores higher than CA19-9 (Figure D), but with only 14 PDAC cases the difference is not significant. The CEDAR difference is significant, but CEDAR cfRNA scores carry the optimism shown in 2a.
+- Adding CA19-9 to cfRNA barely changes the AUC. In the combined model, CA19-9 is not a significant term once the cfRNA score is included (p `r pv(summary(cs$fit)$coefficients["logca",4])`).
+- At the clinical CA19-9 cutoff of 37 U/mL, CA19-9 missed `r op["BCC","PDAC_missed_by_CA"]` of 14 BCC PDAC cases. With a cfRNA threshold fixed on CEDAR to match CA19-9's specificity, cfRNA caught `r op["BCC","PDAC_missed_by_CA_caught_by_cf"]` of them. But in BCC that same threshold gave a specificity of only `r sprintf("%.0f%%", 100*op["BCC","cf_spec"])` (vs `r sprintf("%.0f%%", 100*op["BCC","CA_spec"])` for CA19-9). The score's scale does not carry over between cohorts, so a clinical cutoff would need recalibration.
+
+## 2c. Early-stage PDAC
+
+Early detection is the paper's stated goal, but stage 1–2 cases are few (7 per cohort). I scored stage 1–2 and stage 3–4 PDAC separately against all non-PDAC patients (Figure E).
+
+| PDAC stage | BCC cfRNA AUC (95% CI) | BCC CA19-9 AUC | Both cohorts cfRNA | Both cohorts CA19-9 |
+|---|---|---|---|---|
+| Stage 1–2 | `r stv("BCC","Stage 1-2","cfRNA_AUC")` | `r stv("BCC","Stage 1-2","CA19_9_AUC")` | `r stv("Both","Stage 1-2","cfRNA_AUC")` | `r stv("Both","Stage 1-2","CA19_9_AUC")` |
+| Stage 3–4 | `r stv("BCC","Stage 3-4","cfRNA_AUC")` | `r stv("BCC","Stage 3-4","CA19_9_AUC")` | `r stv("Both","Stage 3-4","cfRNA_AUC")` | `r stv("Both","Stage 3-4","CA19_9_AUC")` |
+
+- cfRNA keeps most of its accuracy in early-stage disease (`r stv("BCC","Stage 1-2","cfRNA_AUC")` in BCC), while CA19-9 falls close to chance (`r stv("BCC","Stage 1-2","CA19_9_AUC")`, only 5 early cases with CA19-9). This is the strongest argument for cfRNA, but it rests on 7 validation cases and the confidence intervals overlap.
+- The "Both cohorts" columns pool CEDAR cross-validation scores, which are optimistic (2a), with BCC validation scores. Use them only as a rough check on the small BCC numbers.
+- Excluding PDAC with liver metastasis gives a BCC AUC of `r cs$liver_auc`. So the liver-derived signal the paper reports is not just liver metastases.
+
+## 2d. Sex as a hidden confounder
+
+The public metadata removes sex, but cfRNA reveals it. The summed expression of 8 Y-chromosome genes splits the cohort cleanly into `r sum(sx$meta$sex=="M")` male and `r sum(sx$meta$sex=="F")` female patients. PDAC patients are much more often male: `r sx$tabs$CEDAR["PDAC","M"]` of 20 in CEDAR (Fisher p `r pv(sx$fisher["CEDAR"])`) and `r sx$tabs$BCC["PDAC","M"]` of 21 in BCC (p `r pv(sx$fisher["BCC"])`), against about 55% of other patients (Figure F). Two of the 29 biomarkers, *`r sx$yin29[1]`* and *`r sx$yin29[2]`*, are Y-chromosome genes. Sex alone separates PDAC with an AUC of `r f(sx$auc_sex["CEDAR"])` in CEDAR and `r f(sx$auc_sex["BCC"])` in BCC. Removing the `r length(sx$drop)` sex-linked genes (`r paste(sx$drop, collapse=", ")`) lowers the mean BCC AUC from `r f(sx$res$BCC_AUC[1])` to `r f(sx$res$BCC_AUC[2])` (10 random-forest seeds). Part of the classifier is therefore detecting "male", not cancer. A future model should exclude sex-chromosome genes or adjust for sex.
+
+**Conclusion.** The paper's main result reproduces: the same 29 genes, and validation AUCs within about 0.01 of those published. My extensions add four caveats. The cross-validated AUCs are optimistic because genes were selected before cross-validation. cfRNA looks better than CA19-9, especially for early-stage PDAC, but the validation cohort is too small to show a significant difference. The score needs recalibration before any clinical cutoff can be used. And part of the signal comes from patient sex. A larger cohort, sex-balanced or with sex-chromosome genes excluded and gene selection done inside the CV folds, would show whether cfRNA really beats CA19-9 for early detection.
 
 **Use of AI.** The analysis code, figures and a first draft of this report were produced with an AI coding agent (Claude), following the workflow taught in the workshop. All numbers in this report are generated by the scripts in the repository. Agent skills describing the workflow are in `skills/genomics/`.
 
@@ -85,6 +123,6 @@ Each was paired with two models: the authors' random forest with SMOTE, and LASS
 knitr::include_graphics("../figures/figure_page.png", rel_path = FALSE, error = FALSE)
 ```
 
-**A.** Wilcoxon test of PDAC vs all other diagnoses in CEDAR. Red points are the `r length(s1$DE_genes)` genes at FDR < 0.05. **B.** ROC curves of the reproduced random forest for PDAC vs all: 10-fold CV in CEDAR (blue) and independent validation in BCC (red). **C.** AUC for PDAC vs all when genes are picked once on all of CEDAR (as published) or re-picked inside each CV fold. Blue points are five CV repeats, red diamonds are BCC validation. The dashed line marks chance.
+**A.** Wilcoxon test of PDAC vs all other diagnoses in CEDAR. Red points are the `r length(s1$DE_genes)` genes at FDR < 0.05. **B.** ROC curves of the reproduced random forest for PDAC vs all: 10-fold CV in CEDAR (blue) and independent validation in BCC (red). **C.** AUC for PDAC vs all when genes are picked once on all of CEDAR (as published) or re-picked inside each CV fold. Blue points are five CV repeats, red diamonds are BCC validation. The dashed line marks chance. **D.** ROC curves in BCC patients with CA19-9 measured: CA19-9 alone, the cfRNA score, and both combined (model fit on CEDAR). **E.** AUC with 95% DeLong CIs for stage 1–2 and stage 3–4 PDAC vs all non-PDAC in BCC. **F.** Share of male patients, with sex inferred from Y-chromosome gene expression.
 
-**References.** Moore TW et al. Cell free RNA detection of pancreatic cancer in pre diagnostic high risk and symptomatic patients. *Nat Commun* 16 (2025). doi:10.1038/s41467-025-62685-y. Code and data: github.com/ohsu-cedar-comp-hub/2024_ngolab_cfRNA. Ambroise C, McLachlan GJ. Selection bias in gene extraction on the basis of microarray gene-expression data. *PNAS* 99, 6562–6566 (2002).
+**References.** Moore TW et al. Cell free RNA detection of pancreatic cancer in pre diagnostic high risk and symptomatic patients. *Nat Commun* 16 (2025). doi:10.1038/s41467-025-62685-y. Code and data: github.com/ohsu-cedar-comp-hub/2024_ngolab_cfRNA. DeLong ER et al. Comparing the areas under two or more correlated ROC curves. *Biometrics* 44, 837–845 (1988). Ambroise C, McLachlan GJ. Selection bias in gene extraction on the basis of microarray gene-expression data. *PNAS* 99, 6562–6566 (2002).

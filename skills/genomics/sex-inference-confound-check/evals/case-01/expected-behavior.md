@@ -1,0 +1,1 @@
+- Checks bimodality first, reports counts, Fisher p per cohort and sex-linked classifier genes.

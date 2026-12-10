@@ -1,0 +1,1 @@
+Y-chromosome expression splits patients into 151 male and 97 female. 19 of 20 PDAC in CEDAR are male (Fisher p < 0.001). USP9Y and UTY, two Y genes, are among the 29 biomarkers. Dropping the 3 sex-linked genes lowers the BCC AUC from 0.89 to 0.85.

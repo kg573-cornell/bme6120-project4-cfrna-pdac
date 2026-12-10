@@ -1,0 +1,1 @@
+- Notes 7 cases and overlapping CIs; suggests wording such as "suggestive" and leaves the claim to the researcher.
