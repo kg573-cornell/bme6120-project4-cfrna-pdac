@@ -89,7 +89,7 @@ k_fold_validation = function(X,Y,k,ratio=0,alg="RF",useSmote=TRUE,useLog=TRUE,pa
   library(e1071)
   library(MASS)
   library(pROC)
-  # source("multi_smote.R")  # replaced: see R/smote.R
+  # source("multi_smote.R")  # changed: multi_smote() comes from R/smote.R
   
   ids = Y %in% labels
   Y = Y[ids]
@@ -192,7 +192,7 @@ test_validation = function(X_train,Y_train,X_val,Y_val,alg="RF",useSmote=TRUE,us
   library(e1071)
   library(MASS)
   library(pROC)
-  # source("multi_smote.R")  # replaced: see R/smote.R
+  # source("multi_smote.R")  # changed: multi_smote() comes from R/smote.R
   set.seed(50)
   
   ids1 = Y_train %in% labels

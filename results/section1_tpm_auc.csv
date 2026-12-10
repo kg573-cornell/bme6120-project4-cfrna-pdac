@@ -1,0 +1,7 @@
+"comparison","setting","AUC"
+"PDAC vs benign","10-fold CV (CEDAR)",0.896354166666667
+"PDAC vs non-cancer","10-fold CV (CEDAR)",0.906910569105691
+"PDAC vs all","10-fold CV (CEDAR)",0.91578947368421
+"PDAC vs benign","Validation (BCC)",0.752587991718426
+"PDAC vs non-cancer","Validation (BCC)",0.724728487886383
+"PDAC vs all","Validation (BCC)",0.681788931788932

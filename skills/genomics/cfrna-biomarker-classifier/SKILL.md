@@ -12,14 +12,14 @@ description: Reproduce a plasma cell-free RNA cancer classifier (cf-normalizatio
 ## Workflow
 1. Confirm the inputs exist and that the training and validation cohorts are labelled (CEDAR and BCC here).
 2. Run `Rscript analysis/01_reproduce.R` from the repository root (about 30 seconds).
-3. Check: 18,090 genes after the variance filter; 29 genes at FDR < 0.05; BCC validation AUCs near the published 0.896 to 0.937.
+3. Check: 18,090 genes after the variance filter; 29 genes at FDR < 0.05; CV AUCs 0.945, 0.965, 0.956 and BCC validation AUCs 0.904, 0.937, 0.896, as published.
 
 ## Output
 A table of AUCs for PDAC vs benign, vs non-cancer and vs all, for 10-fold CV and validation, saved in `results/section1.rds`.
 
 ## Human review points
 - If the DE gene count is not 29, stop and ask the researcher before continuing.
-- AUC differences larger than 0.03 from the paper need a written explanation.
+- Any AUC that differs from the paper by more than 0.005 needs a written explanation (check that `smotefamily` is installed first).
 
 ## Final checks
 - Training used only the training cohort. Raw data files were not modified.

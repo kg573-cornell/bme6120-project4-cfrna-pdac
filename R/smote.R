@@ -1,5 +1,4 @@
-# Minimal two-class SMOTE (Chawla et al. 2002), replacing smotefamily::SMOTE,
-# which could not be installed. Each minority sample spawns
+# Minimal two-class SMOTE (Chawla et al. 2002), a fallback for smotefamily::SMOTE. Each minority sample spawns
 # floor((n_major - n_minor) / n_minor) synthetic samples, each placed at a random
 # point between it and one of its K nearest minority neighbours (Euclidean).
 # With 20 PDAC vs 133 others this gives 100 synthetic PDAC, as in the paper.
@@ -28,5 +27,12 @@ smote_two_class = function(X, Y, K = 5) {
   colnames(Xs) = paste0("syn", seq_len(ncol(Xs)))
   list(cbind(X, Xs), c(Y, rep(minor, ncol(Xs))))
 }
-# Drop-in for the authors' multi_smote() (labels here are always two-class)
-multi_smote = function(X, Y) smote_two_class(X, Y)
+# Use the authors' multi_smote() (smotefamily) when the package is installed, as in the
+# class container; otherwise fall back to the minimal version above.
+if (requireNamespace("smotefamily", quietly = TRUE)) {
+  source("R/authors/multi_smote.R")
+  SMOTE_IMPL = "smotefamily (authors' multi_smote.R)"
+} else {
+  multi_smote = function(X, Y) smote_two_class(X, Y)
+  SMOTE_IMPL = "minimal reimplementation (R/smote.R)"
+}

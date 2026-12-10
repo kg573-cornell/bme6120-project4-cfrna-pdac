@@ -40,6 +40,11 @@ op = do.call(rbind, lapply(list(CEDAR = tr, BCC = va), function(d) {
              PDAC_missed_by_CA_caught_by_cf = sum(d$pdac & !ca_pos & cf_pos),
              PDAC_missed_by_CA = sum(d$pdac & !ca_pos)) }))
 print(round(op, 2))
+# Paper Fig. 6a-b: CA19-9 at 37 U/ml, PPV and NPV per cohort (paper: NPV 0.942/0.935, PPV 0.364/0.417)
+ppv_npv = do.call(rbind, lapply(c("CEDAR", "BCC"), function(c) { d = m[m$Cohort == c & !is.na(m$CA19_9), ]
+  pos = d$CA19_9 >= 37
+  data.frame(cohort = c, PPV = sum(d$pdac & pos) / sum(pos), NPV = sum(!d$pdac & !pos) / sum(!pos)) }))
+print(ppv_npv)
 
 ## B2. Early vs late stage: PDAC subgroup vs all non-PDAC
 st_rows = list()
@@ -55,5 +60,8 @@ st_tab = do.call(rbind, st_rows); print(st_tab)
 d = m[m$Cohort == "BCC" & !(m$pdac & m$Met_Site == "liver"), ]
 cat("BCC AUC excluding PDAC with liver metastasis:", ci(rocq(d$pdac, d$score)), "\n")
 liver_auc = ci(rocq(d$pdac, d$score))
-saveRDS(list(meta = m, ca_tab = ca_tab, fit = fit, op = op, st_tab = st_tab, liver_auc = liver_auc,
+saveRDS(list(ppv_npv = ppv_npv, meta = m, ca_tab = ca_tab, fit = fit, op = op, st_tab = st_tab, liver_auc = liver_auc,
              tr = tr, va = va), "results/ext_ca19_stage.rds")
+write.csv(ca_tab, "results/ext_ca19_auc.csv")
+write.csv(st_tab, "results/ext_stage_auc.csv", row.names = FALSE)
+write.csv(ppv_npv, "results/ext_ca19_ppv_npv.csv", row.names = FALSE)

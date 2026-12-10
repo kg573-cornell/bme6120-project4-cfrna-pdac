@@ -1,3 +1,7 @@
+# downloaded data (run ./get_data.sh)
+data/*
+!data/SOURCE_COMMIT
 results/*.rds
 .Rhistory
 *.knit.md
+.ipynb_checkpoints/

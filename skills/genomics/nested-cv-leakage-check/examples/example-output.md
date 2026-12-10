@@ -1,1 +1,1 @@
-On identical folds, picking genes on all of CEDAR gives a CV AUC of 0.96 (RF) and 0.96 (LASSO). Re-picking genes inside each fold drops it to 0.65 and 0.67. Independent BCC validation gives 0.89 (RF), so the published CV AUC is optimistic and the validation AUC is the better estimate.
+On identical folds, picking genes on all of CEDAR gives a CV AUC of 0.96 (RF) and 0.96 (LASSO). Re-picking genes inside each fold drops it to 0.67 and 0.67. Independent BCC validation gives 0.89 (RF), so the published CV AUC is optimistic and the validation AUC is the better estimate.

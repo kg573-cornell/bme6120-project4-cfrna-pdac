@@ -9,8 +9,8 @@ maintainers:
 tested_with:
   - Claude
 environments:
-  - R 4.3.3 (Ubuntu 24.04 apt packages)
-dependencies: [r-base, edgeR, randomForest, pROC]
+  - BME 6120 Codespace (python:3.12-bookworm + R 4.6.0, see .devcontainer/)
+dependencies: [r-base, edgeR, randomForest, pROC, smotefamily]
 
 data_policy:
   allowed_test_data: public-or-synthetic

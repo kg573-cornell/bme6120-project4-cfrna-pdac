@@ -38,3 +38,6 @@ print(auc_tab)
 saveRDS(list(meta = meta, norm = norm, tr = tr, va = va, lab_tr = lab_tr, lab_va = lab_va,
              DE = DE, DE_genes = DE_genes, res = res, auc_tab = auc_tab, params = params),
         "results/section1.rds")
+write.csv(auc_tab, "results/section1_auc.csv", row.names = FALSE)
+write.csv(DE[order(DE$PValue), ], "results/section1_DE_wilcox.csv", row.names = FALSE)
+cat("SMOTE:", SMOTE_IMPL, "\n")

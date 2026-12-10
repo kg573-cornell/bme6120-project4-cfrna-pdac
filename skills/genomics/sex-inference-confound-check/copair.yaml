@@ -9,7 +9,7 @@ maintainers:
 tested_with:
   - Claude
 environments:
-  - R 4.3.3 (Ubuntu 24.04 apt packages)
+  - BME 6120 Codespace (python:3.12-bookworm + R 4.6.0, see .devcontainer/)
 dependencies: [r-base, randomForest, pROC]
 
 data_policy:

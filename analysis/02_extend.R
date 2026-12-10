@@ -10,7 +10,7 @@ X = log(tr + 1); Xv = log(va + 1)
 
 fit_predict = function(Xtr, ytr, Xte, model) {
   if (model == "RF") {
-    sm = smote_two_class(Xtr, ytr)
+    sm = multi_smote(Xtr, ytr)
     m = do.call(randomForest, c(list(x = t(sm[[1]]), y = factor(sm[[2]])), params))
     predict(m, t(Xte), type = "prob")[, "PDAC"]
   } else {
@@ -64,3 +64,5 @@ lm_full = cv.glmnet(t(X[s1$DE_genes, ]), factor(y, levels = c("notPDAC", "PDAC")
 cf = as.matrix(coef(lm_full, s = "lambda.min")); lasso_genes = setdiff(rownames(cf)[cf[, 1] != 0], "(Intercept)")
 cat("LASSO keeps", length(lasso_genes), "genes:", lasso_genes, "\n")
 saveRDS(list(cv = cv, reps = reps, val = val, lasso_genes = lasso_genes, lasso_coef = cf), "results/section2.rds")
+write.csv(cv, "results/section2_nested_cv_auc.csv", row.names = FALSE)
+write.csv(val, "results/section2_validation_auc.csv", row.names = FALSE)
